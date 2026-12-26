@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Saathi: mental health support</title>
+<meta name="claude:search" content="A mental health support app with a searchable list of Indian helplines, breathing and grounding exercises, myth and fact cards, and a simple rule-based support chat. It has a rotating 3D dot sphere on the home page.">
+<style>
+:root{color-scheme:light;--bg:#f4f2fc;--card:#fff;--ink:#231f3d;--soft:#5d5880;--line:#dcd7f0;--main:#5443b0;--on:#fff;--help:#b83250;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#15122a;--card:#211d3d;--ink:#eeecfa;--soft:#b5b0d6;--line:#3b3566;--main:#b7a9ff;--on:#17132e;--help:#ff98ac}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#15122a;--card:#211d3d;--ink:#eeecfa;--soft:#b5b0d6;--line:#3b3566;--main:#b7a9ff;--on:#17132e;--help:#ff98ac}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+.wrap{max-width:46rem;margin:auto;padding:1rem}
+nav{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:1rem}
+nav a,button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:.4rem .9rem;border-radius:2rem;text-decoration:none;cursor:pointer}
+nav a.on,.primary{background:var(--main);color:var(--on);border-color:var(--main)}
+nav a.sos{background:var(--help);color:var(--bg);border-color:var(--help);margin-left:auto}
+h1{font:600 2rem/1.2 Georgia,serif;margin:.5rem 0}h2{font:600 1.4rem Georgia,serif}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:.8rem;padding:1rem;margin:.7rem 0}
+.num{font-size:1.4rem;font-weight:700;color:var(--main)}
+small,.soft{color:var(--soft)}
+canvas{display:block;width:100%;height:260px;touch-action:pan-y}
+input,select{font:inherit;padding:.5rem;border:1px solid var(--line);border-radius:.5rem;background:var(--card);color:var(--ink);max-width:100%}
+#orb{width:110px;height:110px;border-radius:50%;background:var(--main);margin:2rem auto;transform:scale(.7);transition:transform 4s ease-in-out}
+#log{height:300px;overflow-y:auto}
+#log p{padding:.5rem .8rem;border-radius:.8rem;border:1px solid var(--line);width:fit-content;max-width:85%;white-space:pre-line}
+#log p.me{margin-left:auto;background:var(--main);color:var(--on)}
+.row{display:flex;gap:.5rem;flex-wrap:wrap}.row input{flex:1;min-width:0}
+#f{align-items:center}
+#f input{border-radius:2rem;padding:.75rem 1rem}
+#mic{width:3.2rem;height:3.2rem;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:#25d366;color:#fff;flex:none;transition:transform .2s}
+#mic:hover{transform:scale(1.08)}
+#mic.rec{background:#e53950;animation:pulse 1.2s infinite}
+@keyframes pulse{from{box-shadow:0 0 0 0 rgba(229,57,80,.6)}to{box-shadow:0 0 0 16px rgba(229,57,80,0)}}
+#log p{animation:pop .25s ease-out;border-bottom-left-radius:.2rem}
+#log p.me{border-bottom-left-radius:.8rem;border-bottom-right-radius:.2rem}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}}
+#globe{background:radial-gradient(circle,rgba(130,110,230,.28),transparent 65%)}
+#orb{box-shadow:0 0 40px var(--main)}
+@media(prefers-reduced-motion:reduce){#mic.rec,#log p{animation:none}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&family=Fraunces:opsz,wght@9..144,600&display=swap">
+</head>
+<body>
+<div class="wrap">
+<nav><a href="#home">Home</a><a href="#selfhelp">Self-help</a><a href="#myths">Myths and facts</a><a href="#chat">Chat</a><a class="sos" href="#helplines">Get help now</a></nav>
+
+<section id="home">
+<h1>You don’t have to handle it alone</h1>
+<p>Saathi brings together helplines, small exercises and honest facts about mental health.</p>
+<canvas id="globe" aria-label="Rotating sphere of dots. Move across it to turn it."></canvas>
+<div class="row"><a class="btn primary" href="#chat">Talk it through</a><a class="btn" href="#selfhelp">Try a calming exercise</a></div>
+</section>
+
+<section id="helplines">
+<h2>Helplines in India</h2>
+<p><b>In immediate danger? Call 112</b> or go to the nearest hospital.</p>
+<div class="row"><input id="q" placeholder="Search by name or need" aria-label="Search helplines"></div>
+<div id="list"></div>
+<p><small>Checked on 24 December 2026 against the <a style="color:inherit" href="https://www.therapyroute.com/article/suicide-hotlines-and-crisis-lines-in-india" target="_blank" rel="noopener">TherapyRoute directory</a> (which checked sources in September 2026). Hours can change.</small></p>
+</section>
+
+<section id="selfhelp">
+<h2>Breathe with the circle</h2>
+<div class="card" style="text-align:center"><div id="orb"></div><p id="breath" aria-live="polite">Breathe at a comfortable pace.</p><button class="primary" id="bbtn">Start breathing</button></div>
+<div class="card" style="text-align:center"><h2>Are you stressed? Wanna play something?</h2>
+<button class="primary" id="play">Yes, let’s play</button>
+<div id="game" hidden><p>Pop the bubbles. No timer, no way to lose. Popped: <b id="score">0</b></p>
+<div id="pool" style="position:relative;height:320px;overflow:hidden;border-radius:1rem;background:#0a0424;touch-action:manipulation"></div></div></div>
+<script>
+(()=>{
+const g=document.getElementById('game'),pool=document.getElementById('pool'),btn=document.getElementById('play');let timer,score=0;
+const stop=()=>{clearInterval(timer);timer=0;g.hidden=true;pool.innerHTML='';btn.textContent='Yes, let’s play'};
+function bubble(){if(document.hidden||pool.children.length>12)return;
+const b=document.createElement('button'),d=45+Math.random()*40,h=Math.random()*360;
+b.setAttribute('aria-label','Pop bubble');
+b.style.cssText=`position:absolute;bottom:-90px;left:${Math.random()*(pool.clientWidth-d)}px;width:${d}px;height:${d}px;padding:0;border-radius:50%;border:2px solid hsl(${h},100%,75%);background:radial-gradient(circle at 30% 30%,#fff,hsla(${h},100%,60%,.6) 40%,transparent 75%)`;
+pool.append(b);
+const rise=b.animate([{translate:'0 0'},{translate:'0 -430px'}],{duration:5000+Math.random()*4000});rise.onfinish=()=>b.remove();
+b.onclick=()=>{b.onclick=null;document.getElementById('score').textContent=++score;navigator.vibrate&&navigator.vibrate(15);
+b.animate([{scale:1,opacity:1},{scale:1.8,opacity:0}],{duration:250,fill:'forwards'}).onfinish=()=>b.remove()}}
+btn.onclick=()=>{if(timer)return stop();score=0;document.getElementById('score').textContent=0;g.hidden=false;btn.textContent='Stop playing';bubble();timer=setInterval(bubble,700)};
+})();
+</script>
+<h2>Come back to the present</h2>
+<div class="card"><p id="ground">A five-step exercise using your senses.</p><button id="gbtn">Start</button></div>
+<h2>How are you today?</h2>
+<div class="card"><div class="row" id="moods"><button>Good</button><button>Okay</button><button>Low</button><button>Very low</button></div><p id="mood" aria-live="polite"></p><small>Your choice is saved without your name.</small></div>
+<h2>Let a worry float away</h2>
+<div class="card"><form class="row" id="wf"><input id="worry" maxlength="40" placeholder="Type a small worry" aria-label="Your worry" autocomplete="off"><button class="primary">Make a bubble</button></form><div id="sky" style="display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.8rem;min-height:4rem"></div><p id="wm" aria-live="polite">Tap a bubble when you are ready to set it aside.</p></div>
+<div class="card"><b>Exam stress</b><br>Study in short blocks with breaks, keep a regular sleep time, and tell someone you trust when it piles up.</div>
+<div class="card"><b>When to see a professional</b><br>If low mood, worry or sleep trouble lasts more than two weeks or disrupts daily life, speak to a counsellor or doctor.</div>
+</section>
+
+<section id="myths">
+<h2>Myths and facts</h2>
+<p class="soft">Tap a myth to see the fact.</p>
+<details class="card"><summary>“Mental illness is a sign of weakness.”</summary>Mental health conditions have biological, psychological and social causes. They are not a character flaw.</details>
+<details class="card"><summary>“Therapy is only for ‘mad’ people.”</summary>Many people see a counsellor for stress, grief, relationships or studies.</details>
+<details class="card"><summary>“Asking about suicide puts the idea in someone’s head.”</summary>Asking directly and calmly does not cause it, and can help the person open up.</details>
+<details class="card"><summary>“People can just snap out of depression.”</summary>Depression is a health condition. Support and treatment help.</details>
+<details class="card"><summary>“Nothing can be done.”</summary>Many people recover or manage well with the right care.</details>
+<div class="card"><b>Words that help</b><br>Say “a person with depression”, not “a depressed case”. Listen without judging.</div>
+</section>
+
+<section id="chat">
+<h2>Support chat</h2>
+<p><small>This is an AI assistant, not a person or a therapist. Messages are sent to Google Gemini to write replies, so do not share names or private details. This app does not save them. If you use the microphone, your browser may send the audio to its speech service.</small></p>
+<p><label><input type="checkbox" id="aloud"> Read replies aloud</label> <small id="vs" aria-live="polite"></small></p>
+<div class="card" id="log" aria-live="polite"><p>Hi. What’s on your mind today?</p></div>
+<form class="row" id="f"><input id="msg" placeholder="Type how you feel" aria-label="Your message" autocomplete="off"><button type="button" id="mic" aria-label="Speak" title="Speak"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 10v4M7.5 7v10M12 3v18M16.5 7v10M21 10v4"/></svg></button><button class="primary">Send</button></form>
+</section>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const lines=[
+['Emergency (police, ambulance)','112','All emergencies'],
+['Tele-MANAS (Government of India)','14416','Free mental health support. Also 1800-891-4416'],
+['Vandrevala Foundation','+91 9999 666 555','Free, 24x7, call or WhatsApp'],
+['iCall (TISS)','9152987821','Counselling, Mon–Sat 10am–8pm. Call charges apply'],
+['SAHAI, Bengaluru','080-25497777','Suicide prevention, 10am–5:30pm, closed public holidays'],
+['Women Helpline','181','Women facing distress or violence, 24x7'],
+['Childline','1098','Children needing help, 24x7']];
+function draw(){const q=$('#q').value.toLowerCase();
+$('#list').innerHTML=lines.filter(l=>l.join(' ').toLowerCase().includes(q)).map(l=>`<div class="card"><b>${l[0]}</b><br><a class="num" href="tel:${l[1].replace(/[^+\d]/g,'')}">${l[1]}</a><br>${l[2]}</div>`).join('')||'<p>No match. Tele-MANAS on 14416 is a good place to start.</p>'}
+$('#q').oninput=draw;draw();
+fetch('/api/helplines').then(r=>r.ok?r.json():Promise.reject()).then(d=>{if(d.length){lines.splice(0,lines.length,...d);draw()}}).catch(()=>{});
+function route(){const id=['home','helplines','selfhelp','myths','chat'].includes(location.hash.slice(1))?location.hash.slice(1):'home';
+document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===id));
+document.querySelectorAll('nav a:not(.sos)').forEach(a=>a.classList.toggle('on',a.hash==='#'+id));scrollTo(0,0)}
+addEventListener('hashchange',route);route();
+
+let timer,inhale;
+$('#bbtn').onclick=()=>{if(timer){clearInterval(timer);timer=0;$('#bbtn').textContent='Start breathing';$('#breath').textContent='Well done for pausing.';$('#orb').style.transform='scale(.7)';return}
+inhale=false;const step=()=>{inhale=!inhale;$('#breath').textContent=inhale?'Breathe in':'Breathe out';$('#orb').style.transform=inhale?'scale(1.25)':'scale(.7)'};
+step();timer=setInterval(step,4000);$('#bbtn').textContent='Stop'};
+const steps=['Name 5 things you can see.','Notice 4 things you can touch.','Listen for 3 sounds.','Notice 2 smells.','Notice 1 taste.','Done. Take one slow breath.'];let g=0;
+$('#gbtn').onclick=()=>{$('#ground').textContent=steps[g];g=(g+1)%steps.length;$('#gbtn').textContent=g?'Next':'Start again'};
+$('#moods').onclick=e=>{const m=e.target.textContent;if(e.target.tagName!=='BUTTON')return;
+fetch('/api/moods',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mood:m})}).catch(()=>{});
+$('#mood').innerHTML={Good:'Glad to hear it. Notice what helped today.',Okay:'Okay is fine. A short walk or a chat with a friend may help.',Low:'Sorry today is heavy. Try the breathing circle, or talk to someone you trust.','Very low':'You deserve support now. <a href="#helplines" style="color:inherit">Call a helpline</a> or tell someone close to you.'}[m]};
+
+const crisis=/suicid|kill (my ?self|me)|end (my|this) life|want to die|wanna die|self.?harm|hurt(ing)? my ?self|cut(ting)? my ?self|no reason to live|don.?t want to (live|be alive)|better off dead|can.?t go on|marna chahta|marna chahti|saayabeku/i;
+const rules=[
+[/exam|study|marks|college|assignment|project|deadline/i,'Study pressure can feel huge. What is the closest deadline, and what is one small part you could do first?'],
+[/sleep|insomnia|tired/i,'Poor sleep makes everything harder. A fixed bedtime and no screen just before bed can help. How long has this been going on?'],
+[/anxi|panic|nervous|worr|stress|scared/i,'That sounds stressful. Try breathing out slowly a few times. What is worrying you most?'],
+[/sad|low|depress|cry|empty/i,'I’m sorry you’re feeling this way. Would you like to say what has been happening?'],
+[/lonely|alone|friend|family|relationship|breakup/i,'Feeling disconnected hurts. Is there one person you could send a short message to today?']];
+function say(t,me){const p=document.createElement('p');p.textContent=t;if(me)p.className='me';$('#log').append(p);$('#log').scrollTop=$('#log').scrollHeight;
+if(!me&&$('#aloud').checked&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-IN';u.rate=.95;speechSynthesis.speak(u)}}
+let risk=false;const hist=[];
+$('#f').onsubmit=async e=>{e.preventDefault();const t=$('#msg').value.trim();if(!t)return;say(t,true);$('#msg').value='';
+if(crisis.test(t)){risk=true;say('I’m really glad you told me. Please talk to a person now.\nCall Tele-MANAS: 14416\nIn immediate danger: 112\nCan you ask someone nearby to stay with you?');return}
+if(risk){say('Your safety matters. Please call 14416 or 112, and tell someone near you how you are feeling.');return}
+hist.push({role:'user',text:t});
+try{const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:hist.slice(-8)})});
+if(!res.ok)throw 0;const d=await res.json();hist.push({role:'model',text:d.reply});say(d.reply)}
+catch(err){const r=rules.find(x=>x[0].test(t));say(r?r[1]:'I’m listening. Can you tell me a little more? A counsellor at 14416 can also help.')}};
+
+$('#wf').onsubmit=e=>{e.preventDefault();const t=$('#worry').value.trim();if(!t)return;$('#worry').value='';
+if(crisis.test(t)){$('#wm').innerHTML='This sounds heavy, and you deserve support now. <a href="#helplines" style="color:inherit">Call a helpline</a> or 112, and tell someone near you.';return}
+const o=document.createElement('button');o.textContent=t;o.className='primary';o.style.cssText='border-radius:50%;min-width:5rem;min-height:5rem;max-width:100%;transition:transform 1s,opacity 1s';
+$('#sky').append(o);o.animate([{translate:'0 0'},{translate:'0 -8px'},{translate:'0 0'}],{duration:matchMedia('(prefers-reduced-motion:reduce)').matches?0:3000,iterations:Infinity});
+o.onclick=()=>{o.style.transform='translateY(-60px) scale(1.3)';o.style.opacity=0;$('#wm').textContent='Set aside for now. Take one slow breath.';setTimeout(()=>o.remove(),1000)}};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+$('#mic').onclick=()=>{if(!SR){$('#vs').textContent='Voice input is not supported in this browser. Try Chrome, or type instead.';return}
+window.speechSynthesis&&speechSynthesis.cancel();const r=new SR();r.lang='en-IN';
+r.onresult=e=>{$('#aloud').checked=true;$('#msg').value=e.results[0][0].transcript;$('#f').requestSubmit()};
+r.onerror=()=>$('#vs').textContent='Could not use the microphone. Check permission, or type instead.';
+r.onend=()=>{$('#mic').classList.remove('rec');if($('#vs').textContent==='Listening…')$('#vs').textContent=''};
+try{r.start();$('#mic').classList.add('rec');$('#vs').textContent='Listening…'}catch(e){}};
+addEventListener('hashchange',()=>location.hash!=='#chat'&&window.speechSynthesis&&speechSynthesis.cancel());
+$('#aloud').onchange=e=>{if(!e.target.checked&&window.speechSynthesis)speechSynthesis.cancel()};
+let burst=0;$('#globe').onclick=()=>{burst=45};
+const c=$('#globe'),x=c.getContext('2d'),N=350;let a=0,tilt=.3,w,h;
+const pts=Array.from({length:N},(_,i)=>{const y=1-2*(i+.5)/N,r=Math.sqrt(1-y*y),p=i*2.39996;return[r*Math.cos(p),y,r*Math.sin(p)]});
+c.onpointermove=e=>{const b=c.getBoundingClientRect();a=(e.clientX-b.left)/b.width*6;tilt=(e.clientY-b.top)/b.height-.5};
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+(function spin(){if(c.clientWidth){if(c.width!==c.clientWidth){c.width=c.clientWidth;c.height=260}w=c.width;h=c.height;x.clearRect(0,0,w,h);x.fillStyle=getComputedStyle(c).getPropertyValue('--main');
+for(const[px,py,pz]of pts){const X=px*Math.cos(a)-pz*Math.sin(a),Z=px*Math.sin(a)+pz*Math.cos(a),Y=py*Math.cos(tilt)-Z*Math.sin(tilt),D=py*Math.sin(tilt)+Z*Math.cos(tilt),s=2.6/(2.6-D);x.globalAlpha=.3+(D+1)*.35;x.beginPath();x.arc(w/2+X*s*(100+burst),h/2+Y*s*(100+burst),2*s,0,7);x.fill()}
+burst*=.94;if(!still)a+=.004}requestAnimationFrame(spin)})();
+</script>
+<style>
+.ov{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;gap:1rem;padding:1.5rem;text-align:center;background:var(--bg)}
+.ov.on{display:flex}
+.ov .big{font-size:1.2rem;padding:1rem 1.5rem;width:min(100%,20rem);border-radius:3rem}
+a.red{background:var(--help);color:var(--bg);border-color:var(--help)}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:15}
+#calm{background:#17132e;color:#fff;justify-content:flex-end;touch-action:none;user-select:none}
+#calm.on~#fx{z-index:25}
+#calm .btn{position:relative;z-index:30}
+</style>
+<div class="ov on" id="hello" role="dialog" aria-label="Welcome">
+<h1>Hi, I’m Saathi</h1><p>Tap below and I’ll talk with you.</p>
+<button class="primary" id="go" aria-label="Start talking"><svg viewBox="0 0 24 24" width="56" height="56" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 10v4M7.5 7v10M12 3v18M16.5 7v10M21 10v4"/></svg></button><p>Tap to talk</p>
+<button class="btn" id="skip">Continue without voice</button>
+<a class="btn big red" id="hh" href="#helplines">Get help now</a>
+</div>
+<div class="ov" id="sos" role="alertdialog" aria-label="Get help now">
+<h1>You deserve help right now</h1><p>Tap to call. Ask someone near you to stay with you.</p>
+<a class="btn big red" id="c1"></a><a class="btn big red" href="tel:112">Call 112 (emergency)</a>
+<button class="btn" id="close">Back to chat</button>
+</div>
+<div class="ov" id="calm" aria-label="Calm touch screen">
+<p>Touch and drag anywhere. Breathe out slowly.</p>
+<div><a class="btn" href="tel:14416">Call 14416 again</a> <button class="btn" id="done">I’m done</button></div>
+</div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<script>
+(()=>{
+const show=(id,on)=>$(id).classList.toggle('on',on);
+const talk=(t,then)=>{if(!window.speechSynthesis)return then&&then();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-IN';if(then)u.onend=then;speechSynthesis.speak(u)};
+$('#go').onclick=()=>{show('#hello',false);location.hash='chat';$('#aloud').checked=true;
+const hi='Hi, I am Saathi. How are you feeling today?';$('#log p').textContent=hi;
+talk(hi,()=>$('#mic').click())};
+$('#hello').onclick=e=>{if(!e.target.closest('a,button'))$('#go').click()};
+$('#skip').onclick=$('#hh').onclick=()=>{window.speechSynthesis&&speechSynthesis.cancel();show('#hello',false)};
+addEventListener('load',()=>talk('Hi, I am Saathi. How are you feeling today?',()=>{if(!$('#hello').classList.contains('on'))return;show('#hello',false);location.hash='chat';$('#aloud').checked=true;$('#mic').click()}));
+const abuse=/(beat|beats|beating|hit|hits|hitting|hurting|abus\w*|harass\w*|attack\w*) (me|us)\b|being (abused|harassed|followed)|domestic violence/i;
+const medical=/overdose|took (too many|a lot of) (pills|tablets)|bleeding (badly|a lot)|can.?t breathe|unconscious/i;
+let called=false;
+function check(t){const m=medical.test(t),v=abuse.test(t);if(!m&&!v&&!crisis.test(t))return;
+const [name,num]=m?['ambulance, 108','108']:v?['Women Helpline, 181','181']:['Tele-MANAS, 14416','14416'];
+const c=$('#c1');c.textContent='Call '+name;c.href='tel:'+num;show('#sos',true);
+setTimeout(()=>talk('Please get help now. Tap the red button to call.'),300)}
+document.addEventListener('submit',e=>{const i=e.target.querySelector('input');if(i)check(i.value)},true);
+$('#close').onclick=()=>show('#sos',false);
+$('#sos').addEventListener('click',e=>{if(e.target.closest('a'))called=true});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&called){called=false;show('#sos',false);show('#calm',true);talk('I am glad you are back. If you still feel unsafe, call again.')}});
+$('#done').onclick=()=>show('#calm',false);
+const after=document.createElement('button');after.textContent='Open calm touch screen';after.onclick=()=>show('#calm',true);$('#selfhelp').append(after);
+const c=$('#fx'),x=c.getContext('2d'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;let dots=[],rings=[],n=0;
+const size=()=>{c.width=innerWidth;c.height=innerHeight};size();addEventListener('resize',size);
+function add(e,k){if(still)return;for(let i=0;i<k;i++)dots.push({x:e.clientX,y:e.clientY,dx:(Math.random()-.5)*2,dy:(Math.random()-.5)*2,h:200+(n++%140),l:1})}
+addEventListener('pointermove',e=>{const calm=$('#calm').classList.contains('on');add(e,calm?6:3);a=e.clientX/innerWidth*6;tilt=e.clientY/innerHeight-.5});
+addEventListener('pointerdown',e=>{add(e,18);rings.push({x:e.clientX,y:e.clientY,l:1});if($('#calm').classList.contains('on')){add(e,20);navigator.vibrate&&navigator.vibrate(15)}});
+(function draw(){x.clearRect(0,0,c.width,c.height);
+dots=dots.filter(d=>(d.l-=.02)>0);for(const d of dots){d.x+=d.dx;d.y+=d.dy;x.fillStyle=`hsla(${d.h+d.l*120},100%,68%,${d.l})`;const R=4+d.l*9;x.shadowBlur=18;x.shadowColor=x.fillStyle;x.beginPath();for(let k=0;k<8;k++){const q=k*Math.PI/4+d.l*4,r=k%2?R*.3:R;x.lineTo(d.x+Math.cos(q)*r,d.y+Math.sin(q)*r)}x.fill();x.shadowBlur=0}
+rings=rings.filter(r=>(r.l-=.015)>0);for(const r of rings){x.strokeStyle=`rgba(185,170,255,${r.l})`;x.lineWidth=3;x.beginPath();x.arc(r.x,r.y,(1-r.l)*150,0,7);x.stroke()}
+requestAnimationFrame(draw)})();
+})();
+</script>
+<style>
+#f #mic{background:var(--ink);color:var(--bg)}
+#f #mic.rec{background:var(--main);color:var(--on)}
+</style>
+<style>
+#go{width:9rem;height:9rem;border-radius:50%;display:grid;place-items:center;animation:ring 1.8s infinite}
+@keyframes ring{from{box-shadow:0 0 0 0 var(--main)}to{box-shadow:0 0 0 28px transparent}}
+@media(prefers-reduced-motion:reduce){#go{animation:none}}
+</style>
+<style>
+#voice{z-index:18}
+#vorb{width:11rem;height:11rem;border-radius:50%;border:0;padding:0;background:radial-gradient(circle at 35% 30%,#fff,#b7a9ff 40%,#5443b0 75%);box-shadow:0 0 60px #8b78e6;animation:idle 3s ease-in-out infinite}
+#voice[data-s=listen] #vorb{animation:idle 1.2s ease-in-out infinite}
+#voice[data-s=think] #vorb{animation:spin 1s linear infinite;border-radius:42% 58% 50% 50%}
+#voice[data-s=speak] #vorb{animation:speak .45s ease-in-out infinite alternate}
+#vtext{min-height:6rem;max-width:30rem;max-height:30vh;overflow:auto}
+@keyframes idle{50%{transform:scale(1.08)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes speak{from{transform:scale(.92,1.04)}to{transform:scale(1.14,1.08)}}
+@media(prefers-reduced-motion:reduce){#voice #vorb{animation:none!important}}
+</style>
+<div class="ov" id="voice" role="dialog" aria-label="Voice chat">
+<p id="vstate" aria-live="polite"></p><button id="vorb" aria-label="Tap to talk or interrupt"></button><p id="vtext"></p>
+<div><button class="btn" id="vend">End voice chat</button> <a class="btn red" href="tel:14416">Call 14416</a></div>
+</div>
+<script>
+(()=>{
+let on=false,rec=null,turn=0,quiet=0;
+const state=(s,l)=>{$('#voice').dataset.s=s;$('#vstate').textContent=l};
+const stop=()=>{turn++;if(rec){rec.onresult=rec.onend=rec.onerror=null;rec.abort();rec=null}window.speechSynthesis&&speechSynthesis.cancel()};
+const end=()=>{on=false;stop();$('#voice').classList.remove('on');$('#aloud').checked=false};
+function listen(){if(!on)return;stop();const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!R)return state('idle','Voice input needs Chrome. End voice chat and type instead.');
+let heard=false,failed=false;rec=new R();rec.lang='en-IN';rec.interimResults=true;state('listen','Listening');
+rec.onresult=e=>{const r=e.results[e.results.length-1];$('#vtext').textContent=r[0].transcript;
+if(r.isFinal&&!heard){heard=true;quiet=0;state('think','Thinking');$('#msg').value=r[0].transcript;$('#f').requestSubmit()}};
+rec.onerror=e=>{if(e.error!=='no-speech'){failed=true;state('idle','Microphone unavailable ('+e.error+'). Tap the orb to retry.')}};
+rec.onend=()=>{if(heard||failed)return;if(++quiet<3)listen();else state('idle','Tap the orb when you want to talk')};
+rec.start()}
+function speak(t){stop();const mine=turn;state('speak','Saathi is speaking. Tap the orb to interrupt.');$('#vtext').textContent=t;
+if(!window.speechSynthesis)return listen();const u=new SpeechSynthesisUtterance(t);u.lang='en-IN';
+u.onend=()=>{if(on&&mine===turn)listen()};speechSynthesis.speak(u)}
+function open(hi){on=true;quiet=0;$('#hello').classList.remove('on');$('#voice').classList.add('on');location.hash='chat';$('#aloud').checked=false;
+if(hi){$('#log p').textContent=hi;speak(hi)}else listen()}
+const orig=say;say=(t,me)=>{if(on&&$('#sos').classList.contains('on')){end();$('#aloud').checked=true}orig(t,me);if(on&&!me)speak(t)};
+$('#vorb').onclick=()=>{quiet=0;listen()};$('#vend').onclick=end;
+$('#go').onclick=()=>open('Hi, I am Saathi. How are you feeling today?');
+$('#mic').onclick=()=>open();
+addEventListener('hashchange',()=>{if(on&&location.hash!=='#chat')end()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&on)end()});
+})();
+</script>
+<style>
+body,button,input,select,.btn,nav a{font-family:"Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,.num{font-family:Fraunces,Georgia,serif;font-weight:600}
+</style>
+<style>
+body{background:transparent}
+body::before,.ov:not(#calm){background:linear-gradient(125deg,#bfe9ff,#d9c8ff,#ffc9e4,#ffe3b8,#c2f5df,#bfe9ff);background-size:400% 400%;animation:flow 18s ease-in-out infinite}
+body::before{content:"";position:fixed;inset:0;z-index:-2}
+body::after,body>.wrap::before{content:"";position:fixed;left:0;right:0;bottom:0;height:200px;z-index:-1;pointer-events:none;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27800%27%20height%3D%27200%27%20viewBox%3D%270%200%20800%20200%27%3E%3Cpath%20fill%3D%27%232fa8ff%27%20fill-opacity%3D%27.45%27%20d%3D%27M0%20100C200%2020%20200%20180%20400%20100S600%2020%20800%20100V200H0Z%27/%3E%3C/svg%3E") repeat-x;animation:tide 11s linear infinite}
+body>.wrap::before{height:170px;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27800%27%20height%3D%27200%27%20viewBox%3D%270%200%20800%20200%27%3E%3Cpath%20fill%3D%27%23b25cff%27%20fill-opacity%3D%27.45%27%20d%3D%27M0%20100C200%2020%20200%20180%20400%20100S600%2020%20800%20100V200H0Z%27/%3E%3C/svg%3E");animation-duration:7s;animation-direction:reverse}
+body::before{top:0}
+.card{background:color-mix(in srgb,var(--card) 85%,transparent)}
+@keyframes flow{0%,100%{background-position:0 50%}50%{background-position:100% 50%}}
+@keyframes tide{to{background-position-x:800px}}
+@media(prefers-color-scheme:dark){body::before,.ov:not(#calm){background-image:linear-gradient(125deg,#0b2a4a,#2d1b5e,#4a1846,#3d2410,#0a3b36,#0b2a4a)}}
+@media(prefers-reduced-motion:reduce){body::before,body::after,body>.wrap::before,.ov:not(#calm){animation:none}}
+</style>
+<style>
+body::after,body>.wrap::before{display:none}
+#water{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.ov:not(#calm){background:transparent;animation:none}
+body:has(.ov.on:not(#calm)) .wrap{visibility:hidden}
+.wrap{background:color-mix(in srgb,var(--card) 65%,transparent);border-radius:1.5rem;margin-block:1rem;width:calc(100% - 1.5rem)}
+</style>
+<canvas id="water" aria-hidden="true"></canvas>
+<script>
+(()=>{
+const c=$('#water'),x=c.getContext('2d'),hues=[195,220,265,315,25,160],still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let t=0,px=-999;
+const size=()=>{c.width=innerWidth;c.height=innerHeight};
+size();addEventListener('resize',()=>{size();if(still)draw()});
+addEventListener('pointermove',e=>px=e.clientX);
+function draw(){x.clearRect(0,0,c.width,c.height);
+hues.forEach((h,i)=>{const base=c.height*i/hues.length+30;x.beginPath();x.moveTo(0,c.height);
+for(let X=0;X<=c.width+10;X+=10){const near=Math.exp(-(((X-px)/90)**2))*18;
+x.lineTo(X,base+Math.sin(X*.008+t*(1+i*.15)+i)*26+Math.sin(X*.02-t*1.4+i*2)*(8+near))}
+x.lineTo(c.width+10,c.height);x.fillStyle=`hsla(${h},100%,52%,.38)`;x.fill()});
+if(!still){t+=.018;requestAnimationFrame(draw)}}
+draw();
+})();
+</script>
+<style>
+html{scroll-behavior:smooth}
+section{display:block;min-height:70vh;padding-block:2rem;scroll-margin-top:5rem;opacity:0;transform:translateY(50px);transition:opacity .7s,transform .7s}
+section.seen{opacity:1;transform:none}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--card);padding:.5rem;border-radius:1.5rem}
+#bar{position:fixed;top:env(safe-area-inset-top,0px);left:0;height:5px;width:0;z-index:16;background:linear-gradient(90deg,#2fa8ff,#b25cff,#ff6fae,#ffb45c)}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}section{opacity:1;transform:none;transition:none}}
+</style>
+<div id="bar" aria-hidden="true"></div>
+<script>
+(()=>{
+const jump=()=>{const el=document.getElementById(location.hash.slice(1));if(el)el.scrollIntoView()};
+addEventListener('hashchange',jump);
+document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',()=>{if(a.hash===location.hash)jump()}));
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('seen')}),{rootMargin:'0px 0px -10% 0px'});
+document.querySelectorAll('section').forEach(s=>io.observe(s));
+addEventListener('scroll',()=>{const p=scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight);
+$('#bar').style.width=p*100+'%';$('#water').style.filter=`hue-rotate(${p*120}deg)`;
+let id='home';document.querySelectorAll('section').forEach(s=>{if(s.getBoundingClientRect().top<innerHeight/2)id=s.id});
+document.querySelectorAll('nav a:not(.sos)').forEach(a=>a.classList.toggle('on',a.hash==='#'+id))},{passive:true});
+})();
+</script>
+<style>
+body::before,.ov:not(#calm){background-image:linear-gradient(125deg,#05010f,#1b0550,#3a0647,#02263f,#05010f)!important}
+body::before{background-size:400% 400%}
+.btn:hover,nav a:hover,button:hover,.card:hover{box-shadow:0 0 18px #ff4fd8,0 0 32px #2fd8ff}
+.card{transition:box-shadow .3s,transform .3s}
+.card:hover{transform:translateY(-4px)}
+</style>
+</body>
+</html>
